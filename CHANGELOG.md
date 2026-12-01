@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0
+
+Add support for parsing `block-cache-size-mb` in fwup configs.
+
+Update dependencies: nstandard 0.5.0, quokka 2.13.1, credo 1.7.18, dialyxir 1.4.7, ex_doc 0.40.2, igniter 0.8.0, spellweaver 0.1.8.
+
 ## v0.3.1
 
 Do not error out on validating a delta where a source file is missing in the target. This is valid. It can just have been removed.
