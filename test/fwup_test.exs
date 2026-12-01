@@ -117,7 +117,7 @@ defmodule Confuse.FwupTest do
              Confuse.Fwup.get_feature_usage("test/fixtures/with_encrypted_deltas.conf")
   end
 
-  describe "validate_delta/2" do
+  describe "validate_delta/3" do
     test "returns :ok when all configs work with themselves" do
       ~w(
         blank.conf
@@ -189,6 +189,35 @@ defmodule Confuse.FwupTest do
       assert {:error, [err]} = Confuse.Fwup.validate_delta(source_conf, target_conf)
 
       assert err =~ "Target uses FAT deltas but source has no FAT writes"
+    end
+
+    test "returns multiple errors for a resource in a stable order" do
+      source_conf = """
+      task complete {
+        on-resource rootfs.img {
+          trim(0, 10)
+        }
+      }
+      """
+
+      target_conf = """
+      task upgrade {
+        on-resource rootfs.img {
+          delta-source-raw-offset=0
+          delta-source-raw-count=100
+          raw_write(0)
+          delta-source-fat-offset=0
+          delta-source-fat-path="foo"
+          fat_write(0, "foo")
+        }
+      }
+      """
+
+      assert {:error,
+              [
+                "rootfs.img: Target uses raw deltas but source has no raw writes.",
+                "rootfs.img: Target uses FAT deltas but source has no FAT writes."
+              ]} = Confuse.Fwup.validate_delta(source_conf, target_conf)
     end
 
     test "doesn't error when source contains resource missing in target" do
@@ -375,35 +404,6 @@ defmodule Confuse.FwupTest do
   test "fail to load file", %{tmp_dir: tmp_dir} do
     path = Path.join(tmp_dir, "foo.conf")
     assert {:error, :enoent} = Confuse.Fwup.get_delta_files(path)
-  end
-
-  test "returns an error when source contains resource missing in target" do
-    source_conf = """
-    require-fwup-version="0.5.0"
-
-    task complete {
-      on-resource config.txt {
-        raw_write(0)
-      }
-      on-resource rootfs.img {
-        raw_write(0)
-      }
-    }
-    """
-
-    target_conf = """
-    require-fwup-version="1.6.0"
-
-    task upgrade {
-      on-resource config.txt {
-        delta-source-raw-offset=0
-        delta-source-raw-count=100
-        raw_write(0)
-      }
-    }
-    """
-
-    assert :ok = Confuse.Fwup.validate_delta(source_conf, target_conf)
   end
 
   test "reads block-cache-size-mb when present" do

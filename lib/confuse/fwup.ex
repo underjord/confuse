@@ -218,16 +218,13 @@ defmodule Confuse.Fwup do
 
       # Validate any resources in the source that exist in the target
       result =
-        source_features_by_resource
-        |> Enum.flat_map(fn {source_resource, source_features} ->
-          case Enum.find(target_features_by_resource, fn {target_resource, _} ->
-                 target_resource == source_resource
-               end) do
-            {_target_resource, target_features} ->
-              validate_delta_resource(source_resource, source_features, target_features)
+        Enum.flat_map(source_features_by_resource, fn {resource, source_features} ->
+          case Map.fetch(target_features_by_resource, resource) do
+            {:ok, target_features} ->
+              validate_delta_resource(resource, source_features, target_features)
 
             # If the resource doesn't exist in the target, it might have just been removed
-            nil ->
+            :error ->
               []
           end
         end)
@@ -269,37 +266,20 @@ defmodule Confuse.Fwup do
   end
 
   defp validate_delta_resource(resource, source_features, target_features) do
-    errors = []
+    checks = [
+      {target_features.raw_deltas_valid? and not source_features.raw_write?,
+       "Target uses raw deltas but source has no raw writes."},
+      {target_features.fat_deltas_valid? and not source_features.fat_write?,
+       "Target uses FAT deltas but source has no FAT writes."},
+      {target_features.raw_deltas_valid? and
+         source_features.raw_write_cipher? and
+         source_features.raw_write_secret? and
+         not (target_features.delta_source_raw_options_cipher? and
+                target_features.delta_source_raw_options_secret?),
+       "Target uses raw deltas and source firmware uses encryption for the same resource but target firmware has no cipher or secret options for the resource. This should not be able to work."}
+    ]
 
-    errors =
-      if target_features.raw_deltas_valid? and not source_features.raw_write? do
-        ["#{resource}: Target uses raw deltas but source has no raw writes." | errors]
-      else
-        errors
-      end
-
-    errors =
-      if target_features.fat_deltas_valid? and not source_features.fat_write? do
-        ["#{resource}: Target uses FAT deltas but source has no FAT writes." | errors]
-      else
-        errors
-      end
-
-    errors =
-      if target_features.raw_deltas_valid? and
-           source_features.raw_write_cipher? and
-           source_features.raw_write_secret? and
-           not (target_features.delta_source_raw_options_cipher? and
-                  target_features.delta_source_raw_options_secret?) do
-        [
-          "#{resource}: Target uses raw deltas and source firmware uses encryption for the same resource but target firmware has no cipher or secret options for the resource. This should not be able to work."
-          | errors
-        ]
-      else
-        errors
-      end
-
-    errors
+    for {true, message} <- checks, do: "#{resource}: #{message}"
   end
 
   defp get_features_by_resource(parsed) do
