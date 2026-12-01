@@ -203,14 +203,14 @@ defmodule Confuse.Fwup do
           target_features =
             target_features_by_resource
             |> Map.values()
-            |> Features.squash(target_features_by_resource["require-fwup-version"])
+            |> Features.squash(target["require-fwup-version"])
 
-          if Version.compare(using_fwup_version, target_features.delta_fwup_version) == :gt do
-            []
-          else
+          if Version.compare(using_fwup_version, target_features.delta_fwup_version) == :lt do
             [
               "Delta firmware update requires fwup version #{target_features.delta_fwup_version} or higher, using #{using_fwup_version}."
             ]
+          else
+            []
           end
         else
           []

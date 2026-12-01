@@ -175,6 +175,30 @@ defmodule Confuse.FwupTest do
                "Delta firmware update requires fwup version"
     end
 
+    test "returns :ok when using exactly the required fwup version" do
+      conf = File.read!("test/fixtures/with_encrypted_deltas.conf")
+
+      assert :ok == Confuse.Fwup.validate_delta(conf, conf, Version.parse!("1.13.0"))
+    end
+
+    test "returns an error when using an fwup version below target's require-fwup-version" do
+      conf = """
+      require-fwup-version="1.13.0"
+
+      task upgrade {
+        on-resource rootfs.img {
+          raw_write(0)
+        }
+      }
+      """
+
+      assert {:error, [err]} =
+               Confuse.Fwup.validate_delta(conf, conf, Version.parse!("1.10.0"))
+
+      assert err =~ "Delta firmware update requires fwup version 1.13.0 or higher, using 1.10.0"
+      assert :ok == Confuse.Fwup.validate_delta(conf, conf, Version.parse!("1.13.0"))
+    end
+
     test "returns an error when target uses unlikely raw deltas" do
       source_conf = File.read!("test/fixtures/no_raw_writes.conf")
       target_conf = File.read!("test/fixtures/raw_deltas.conf")
