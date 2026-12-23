@@ -20,7 +20,7 @@ in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:confuse, "~> 0.1.0"}
+    {:confuse, "~> 0.4.1"}
   ]
 end
 ```

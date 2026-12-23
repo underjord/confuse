@@ -4,7 +4,7 @@ defmodule Confuse.MixProject do
   def project() do
     [
       app: :confuse,
-      version: "0.4.0",
+      version: "0.4.1",
       elixir: "~> 1.1",
       compilers: [:leex, :yecc] ++ Mix.compilers(),
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -76,7 +76,7 @@ defmodule Confuse.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps() do
     [
-      {:nstandard, "~> 0.1"},
+      {:nstandard, "~> 0.5", only: [:dev, :test], runtime: false},
       {:quokka, "~> 2.0", only: [:dev]},
       {:igniter, "~> 0.5", optional: true, runtime: false},
       {:ex_doc, "~> 0.31", only: [:dev, :test], runtime: false},

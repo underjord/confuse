@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.1
+
+Fix `Confuse.Fwup.validate_delta/3` warning that fwup is too old when the fwup version in use is exactly the version the delta requires. It now only warns when the version in use is lower.
+
+Tidy up the delta validation code (thanks to Ky Bishop).
+
+Scope `nstandard` to the `:dev` and `:test` environments so it is no longer pulled in as a dependency of the released package.
+
+Update dependencies.
+
 ## v0.4.0
 
 Add support for parsing `block-cache-size-mb` in fwup configs.
